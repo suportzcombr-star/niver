@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>🎉 Feliz Aniversário 🎈</title>
+<style>
+  @font-face {
+    font-family: 'Moder';
+    src: url('moder.otf') format('opentype');
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #3b007d, #000);
+    font-family: 'Moder', sans-serif;
+    color: white;
+  }
+
+  #startScreen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    background: linear-gradient(135deg, #3b007d, #000);
+    z-index: 5;
+    text-align: center;
+  }
+
+  #startBtn {
+    padding: 20px 40px;
+    font-size: 1.4em;
+    color: white;
+    background: linear-gradient(45deg, #9c27b0, #4a148c);
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 0 15px #9c27b0;
+    transition: all 0.3s ease;
+  }
+  #startBtn:hover { transform: scale(1.1); }
+
+  #birthdayMessage {
+    font-size: 1.8em;
+    white-space: pre-wrap;
+    text-shadow: 0 0 10px #a64aff;
+    display: none;
+    z-index: 3;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    max-width: 80%;
+  }
+
+  #giftBtn {
+    position: fixed;
+    right: 30px;
+    bottom: 30px;
+    padding: 15px 25px;
+    background: linear-gradient(45deg, #a64aff, #4a148c);
+    border: none;
+    border-radius: 50px;
+    color: white;
+    font-size: 1.2em;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 0 15px #a64aff;
+    transition: 0.3s;
+    z-index: 4;
+  }
+  #giftBtn:hover { transform: scale(1.1); }
+
+  canvas { position: fixed; top: 0; left: 0; }
+
+  @media screen and (orientation: portrait) {
+    body::before {
+      content: "📱 Gire o celular para o modo paisagem!";
+      position: fixed; inset:0;
+      background:black;
+      color:white;
+      font-size:1.5em;
+      display:flex; justify-content:center; align-items:center;
+      z-index:10; text-align:center; padding:20px;
+    }
+  }
+
+  /* Caixa de pergunta estilizada */
+  .prompt-overlay {
+    position: fixed; inset:0;
+    background: rgba(0,0,0,0.8);
+    display: none; justify-content:center; align-items:center;
+    z-index:10;
+  }
+  .prompt-box {
+    background: linear-gradient(135deg,#3b007d,#000);
+    padding:30px 40px; border-radius:20px;
+    box-shadow: 0 0 20px #9c27b0;
+    text-align:center; width:90%; max-width:400px;
+    animation: fadeIn 0.5s ease forwards;
+  }
+  .prompt-box h3 { margin-bottom:20px; color:white; font-size:1.5em; }
+  .prompt-box input {
+    width:80%; padding:10px 15px; border-radius:10px;
+    border:none; outline:none; font-size:1.1em; margin-bottom:20px;
+  }
+  .prompt-buttons { display:flex; justify-content:center; gap:15px; }
+  .prompt-buttons button {
+    padding:10px 20px; border:none; border-radius:15px;
+    font-size:1em; cursor:pointer;
+    background: linear-gradient(45deg,#a64aff,#4a148c);
+    color:white; box-shadow:0 0 10px #a64aff; transition:0.3s;
+  }
+  .prompt-buttons button:hover { transform: scale(1.05); }
+  @keyframes fadeIn { from{opacity:0; transform:scale(0.8);} to{opacity:1; transform:scale(1);} }
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+  <h2>🎁 Clique para ver sua surpresa 🎁</h2>
+  <button id="startBtn">Clique para ver</button>
+</div>
+
+<div id="namePrompt" class="prompt-overlay">
+  <div class="prompt-box">
+    <h3>Qual seu nome?</h3>
+    <input type="text" id="nameInput" placeholder="Digite seu nome aqui" />
+    <div class="prompt-buttons">
+      <button id="submitName">Enviar</button>
+      <button id="cancelName">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+<div id="birthdayMessage"></div>
+<button id="giftBtn">🎁 Abrir presente</button>
+
+<audio id="bgMusic" src="musica.mp3" preload="auto"></audio>
+<audio id="typeSound" src="maquina.mp3" preload="auto"></audio>
+
+<script>
+// Canvas e animações
+const canvas = document.getElementById('confetti');
+const ctx = canvas.getContext('2d');
+function resizeCanvas(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+let particles=[], balloons=[];
+class Confetti{constructor(x,y,color){this.x=x;this.y=y;this.color=color;this.size=Math.random()*6+2;this.speedY=Math.random()*3+2;this.speedX=Math.random()*2-1;}
+update(){this.y+=this.speedY;this.x+=this.speedX;if(this.y>canvas.height)this.y=-10;}
+draw(){ctx.fillStyle=this.color;ctx.fillRect(this.x,this.y,this.size,this.size);}}
+class Balloon{constructor(){this.reset();}
+reset(){this.x=Math.random()*canvas.width;this.y=canvas.height+Math.random()*200;this.size=40+Math.random()*20;this.speed=0.5+Math.random()*1.2;this.color=`hsl(${Math.random()*360},100%,60%)`;this.offset=Math.random()*Math.PI*2;}
+update(){this.y-=this.speed;this.x+=Math.sin(Date.now()*0.001+this.offset)*0.6;if(this.y<-100)this.reset();}
+draw(){ctx.beginPath();ctx.ellipse(this.x,this.y,this.size/1.3,this.size,0,0,Math.PI*2);ctx.fillStyle=this.color;ctx.fill();
+ctx.beginPath();ctx.moveTo(this.x,this.y+this.size);for(let i=0;i<10;i++){const dx=Math.sin((this.y/15)+i)*3;ctx.lineTo(this.x+dx,this.y+this.size+i*8);}
+ctx.strokeStyle="rgba(255,255,255,0.6)";ctx.lineWidth=1.5;ctx.stroke();}}
+function initParticles(){particles=[];balloons=[];for(let i=0;i<180;i++){particles.push(new Confetti(Math.random()*canvas.width,Math.random()*canvas.height,`hsl(${Math.random()*360},100%,60%)`));}
+for(let i=0;i<20;i++){balloons.push(new Balloon());}}
+function animate(){ctx.clearRect(0,0,canvas.width,canvas.height);particles.forEach(p=>{p.update();p.draw();});balloons.forEach(b=>{b.update();b.draw();});requestAnimationFrame(animate);}
+
+// Função typeWriter com som longo e volume alto
+function typeWriter(text, element, typeSound, delay=70, callback){
+  let i=0;
+  element.style.display='block';
+
+  // inicia som da máquina uma vez
+  if(typeSound){
+    typeSound.volume = 1.0; // volume alto
+    typeSound.currentTime=0;
+    typeSound.play().catch(err=>console.log("Erro no som da máquina:",err));
+  }
+
+  function typing(){
+    if(i<text.length){
+      element.textContent += text.charAt(i);
+      i++;
+      setTimeout(typing,delay);
+    } else {
+      if(typeSound){ typeSound.pause(); typeSound.currentTime=0; }
+      if(callback) callback();
+    }
+  }
+  typing();
+}
+
+// Inicia animações e texto
+function iniciarAniversario(){
+  document.getElementById('startScreen').style.display='none';
+  initParticles(); animate();
+
+  const msg=`🎉 Feliz aniversário atrasado!! 🎈  
+Mesmo que eu esteja chegando um pouquinho depois, não podia deixar de te desejar todas as coisas boas do mundo! 💜
+
+Que essa fase da sua vida seja cheia de risadas, amigos verdadeiros, momentos incríveis e muitos sonhos realizados.  
+Você é uma pessoa iluminada, inteligente, divertida e com um coração enorme — e é impossível não admirar isso em você. ✨
+
+Aproveite cada dia com alegria e nunca deixe de acreditar em quem você é.  
+Seja sempre essa pessoa incrível, autêntica e cheia de energia boa que ilumina todo lugar onde chega. 💫
+
+Parabéns pelos seus 15 anos! Que venham muitos outros cheios de conquistas e felicidade! 🎁💐
+Parabéns Maria Luiza!`;
+
+  const typeSound = document.getElementById('typeSound');
+  typeWriter(msg, document.getElementById('birthdayMessage'), typeSound, 50, ()=>{document.getElementById('giftBtn').style.display='flex';});
+}
+
+// Eventos de interação
+document.getElementById('startBtn').addEventListener('click',()=>{document.getElementById('namePrompt').style.display='flex';});
+
+document.getElementById('submitName').addEventListener('click',()=>{
+  const nome = document.getElementById('nameInput').value.trim().toLowerCase();
+  const nomesValidos = ["maria luiza","luiza","malu"];
+  if(nomesValidos.includes(nome)){
+    alert("Acesso permitido ✅");
+    document.getElementById('namePrompt').style.display='none';
+
+    // Música de fundo com volume baixo
+    const bgMusic = document.getElementById('bgMusic');
+    bgMusic.volume = 0.3; // volume reduzido
+    bgMusic.currentTime=0;
+    bgMusic.play().catch(err=>console.log("Erro ao tocar música:",err));
+
+    iniciarAniversario();
+  } else {
+    alert("Acesso negado ❌");
+  }
+});
+
+document.getElementById('cancelName').addEventListener('click',()=>{document.getElementById('namePrompt').style.display='none';});
+
+document.getElementById('giftBtn').addEventListener('click',()=>{
+  alert("🎁 Surpresa! Você ganhou um dia de louça pra lavar. Aproveite 😁");
+});
+</script>
+</body>
+</html>
